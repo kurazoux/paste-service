@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Visibility {
+  public
+  unlisted
+}
+
+model Paste {
+  id              String     @id
+  title           String?
+  content         String
+  language        String?
+  visibility      Visibility @default(public)
+  createdAt       DateTime   @default(now())
+  expiresAt       DateTime?
+  deleteTokenHash String
+  views           Int        @default(0)
+
+  @@index([visibility, createdAt])
+  @@index([expiresAt])
+}

@@ -1,0 +1,22 @@
+@base = http://localhost:8080
+
+### health
+GET {{base}}/health
+
+### create paste (valid)
+POST {{base}}/api/pastes
+Content-Type: application/json
+
+{
+  "content": "hello",
+  "title": "first",
+  "expiresInSeconds": 3600
+}
+
+### create paste (invalid - no content)
+POST {{base}}/api/pastes
+Content-Type: application/json
+
+{
+  "title": "no content"
+}
