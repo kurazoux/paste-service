@@ -20,3 +20,12 @@ Content-Type: application/json
 {
   "title": "no content"
 }
+
+### detail
+GET {{base}}/api/pastes/IH5w3V7z-V
+
+### raw
+GET {{base}}/api/pastes/IH5w3V7z-V/raw
+
+### not found
+GET {{base}}/api/pastes/nope123
