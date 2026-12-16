@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreatePasteDto } from '../dto/create-paste.dto.js';
 import { CreatePasteResponse } from '../dto/paste-response.dto.js';
 import { nanoid } from 'nanoid';
 import { createHash, randomBytes } from 'crypto';
+import { Paste } from '@prisma/client';
 
 @Injectable()
 export class PasteService {
@@ -40,5 +41,17 @@ export class PasteService {
       createdAt: paste.createdAt.toISOString(),
       expiresAt: paste.expiresAt ? paste.expiresAt.toISOString() : null,
     };
+  }
+
+  async findOne(id: string): Promise<Paste> {
+    const paste = await this.prisma.paste.findUnique({ where: { id } });
+
+    if (!paste) {
+      throw new NotFoundException('Paste not found');
+    }
+    if (paste.expiresAt && paste.expiresAt.getTime() <= Date.now()) {
+      throw new GoneException('Paste has expired');
+    }
+    return paste;
   }
 }
