@@ -1,9 +1,14 @@
-import { GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  GoneException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreatePasteDto } from '../dto/create-paste.dto.js';
 import { CreatePasteResponse } from '../dto/paste-response.dto.js';
 import { nanoid } from 'nanoid';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { Paste } from '@prisma/client';
 
 @Injectable()
@@ -54,4 +59,28 @@ export class PasteService {
     }
     return paste;
   }
+
+  async remove(id: string, deleteToken: string): Promise<void> {
+    const paste = await this.prisma.paste.findUnique({
+      where: { id },
+      select: { id: true, deleteTokenHash: true },
+    });
+
+    if (!paste) {
+      throw new NotFoundException('Paste not found');
+    }
+
+    const incomingHash = createHash('sha256').update(deleteToken).digest('hex');
+    if (!safeEqualHex(incomingHash, paste.deleteTokenHash)) {
+      throw new ForbiddenException('Invalid delete token');
+    }
+
+    await this.prisma.paste.delete({ where: { id } });
+  }
+}
+
+function safeEqualHex(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'hex');
+  const bufB = Buffer.from(b, 'hex');
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
