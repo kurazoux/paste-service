@@ -8,7 +8,7 @@ POST {{base}}/api/pastes
 Content-Type: application/json
 
 {
-  "content": "hello",
+  "content": "helloeqwdeqwdfwqedf",
   "title": "first",
   "expiresInSeconds": 3600
 }
@@ -22,10 +22,24 @@ Content-Type: application/json
 }
 
 ### detail
-GET {{base}}/api/pastes/IH5w3V7z-V
+GET {{base}}/api/pastes/L8XaMib5yO
 
 ### raw
-GET {{base}}/api/pastes/IH5w3V7z-V/raw
+GET {{base}}/api/pastes/L8XaMib5yO/raw
 
 ### not found
 GET {{base}}/api/pastes/nope123
+
+### delete - нет токена → 401
+DELETE {{base}}/api/pastes/L8XaMib5yO
+
+### delete - неверный токен → 403
+DELETE {{base}}/api/pastes/L8XaMib5yO
+X-Delete-Token: wrong-token
+
+### delete - верный токен → 204
+DELETE {{base}}/api/pastes/L8XaMib5yO
+X-Delete-Token: gb_8x-j5PcKB0xku_Xjb7BdbXJ2nB-AD2S2XnXM31pw
+
+### после удаления → 404
+GET {{base}}/api/pastes/L8XaMib5yO

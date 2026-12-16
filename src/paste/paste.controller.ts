@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { CreatePasteDto } from '../dto/create-paste.dto.js';
 import { PasteService } from './paste.service.js';
 import { CreatePasteResponse } from '../dto/paste-response.dto.js';
@@ -33,5 +45,17 @@ export class PasteController {
       expiresAt: paste.expiresAt ? paste.expiresAt.toISOString() : null,
       views: paste.views,
     };
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @Param('id') id: string,
+    @Headers('x-delete-token') deleteToken: string | undefined,
+  ): Promise<void> {
+    if (!deleteToken) {
+      throw new UnauthorizedException('X-Delete-Token header is required');
+    }
+    await this.pasteService.remove(id, deleteToken);
   }
 }
