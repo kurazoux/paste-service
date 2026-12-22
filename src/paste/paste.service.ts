@@ -55,10 +55,16 @@ export class PasteService {
     const paste = await this.prisma.paste.findUnique({ where: { id } });
 
     if (!paste) {
-      throw new NotFoundException('Paste not found');
+      throw new NotFoundException({
+        code: 'PASTE_NOT_FOUND',
+        message: 'Paste not found',
+      });
     }
     if (paste.expiresAt && paste.expiresAt.getTime() <= Date.now()) {
-      throw new GoneException('Paste has expired');
+      throw new GoneException({
+        code: 'PASTE_EXPIRED',
+        message: 'Paste has expired',
+      });
     }
     return paste;
   }
@@ -70,12 +76,18 @@ export class PasteService {
     });
 
     if (!paste) {
-      throw new NotFoundException('Paste not found');
+      throw new NotFoundException({
+        code: 'PASTE_NOT_FOUND',
+        message: 'Paste not found',
+      });
     }
 
     const incomingHash = createHash('sha256').update(deleteToken).digest('hex');
     if (!safeEqualHex(incomingHash, paste.deleteTokenHash)) {
-      throw new ForbiddenException('Invalid delete token');
+      throw new ForbiddenException({
+        code: 'INVALID_DELETE_TOKEN',
+        message: 'Invalid delete token',
+      });
     }
 
     await this.prisma.paste.delete({ where: { id } });
