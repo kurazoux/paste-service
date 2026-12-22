@@ -1,45 +1,22 @@
 @base = http://localhost:8080
 
-### health
-GET {{base}}/health
-
-### create paste (valid)
 POST {{base}}/api/pastes
 Content-Type: application/json
 
 {
-  "content": "helloeqwdeqwdfwqedf",
-  "title": "first",
-  "expiresInSeconds": 3600
+  "title": "fwref",
+  "content": "76547565hrt",
+  "visibility": "public"
 }
 
-### create paste (invalid - no content)
-POST {{base}}/api/pastes
-Content-Type: application/json
+### list default
+GET {{base}}/api/pastes
 
-{
-  "title": "no content"
-}
+### list page 2
+GET {{base}}/api/pastes?limit=5&offset=5
 
-### detail
-GET {{base}}/api/pastes/L8XaMib5yO
+### невалидно: limit > 100 → 400
+GET {{base}}/api/pastes?limit=1000
 
-### raw
-GET {{base}}/api/pastes/L8XaMib5yO/raw
-
-### not found
-GET {{base}}/api/pastes/nope123
-
-### delete - нет токена → 401
-DELETE {{base}}/api/pastes/L8XaMib5yO
-
-### delete - неверный токен → 403
-DELETE {{base}}/api/pastes/L8XaMib5yO
-X-Delete-Token: wrong-token
-
-### delete - верный токен → 204
-DELETE {{base}}/api/pastes/L8XaMib5yO
-X-Delete-Token: gb_8x-j5PcKB0xku_Xjb7BdbXJ2nB-AD2S2XnXM31pw
-
-### после удаления → 404
-GET {{base}}/api/pastes/L8XaMib5yO
+### невалидно: лишний параметр → 400
+GET {{base}}/api/pastes?foo=1
