@@ -9,12 +9,15 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CreatePasteDto } from '../dto/create-paste.dto.js';
+import { CreatePasteDto } from './dto/create-paste.dto.js';
 import { PasteService } from './paste.service.js';
-import { CreatePasteResponse } from '../dto/paste-response.dto.js';
-import { PasteDetailResponse } from '../dto/paste-detail.dto.js';
+import { CreatePasteResponse } from './dto/paste-response.dto.js';
+import { PasteDetailResponse } from './dto/paste-detail.dto.js';
+import { ListPastesQueryDto } from './dto/list-pastes-query.dto.js';
+import { PasteListResponse } from './dto/paste-list.dto.js';
 
 @Controller('api/pastes')
 export class PasteController {
@@ -57,5 +60,12 @@ export class PasteController {
       throw new UnauthorizedException('X-Delete-Token header is required');
     }
     await this.pasteService.remove(id, deleteToken);
+  }
+
+  @Get()
+  async findAll(
+    @Query() query: ListPastesQueryDto,
+  ): Promise<PasteListResponse> {
+    return this.pasteService.findAll(query);
   }
 }
