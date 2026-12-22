@@ -57,7 +57,10 @@ export class PasteController {
     @Headers('x-delete-token') deleteToken: string | undefined,
   ): Promise<void> {
     if (!deleteToken) {
-      throw new UnauthorizedException('X-Delete-Token header is required');
+      throw new UnauthorizedException({
+        code: 'MISSING_DELETE_TOKEN',
+        message: 'X-Delete-Token header is required',
+      });
     }
     await this.pasteService.remove(id, deleteToken);
   }

@@ -4,19 +4,24 @@ POST {{base}}/api/pastes
 Content-Type: application/json
 
 {
-  "title": "fwref",
-  "content": "76547565hrt",
-  "visibility": "public"
+  "title": "fewfwefw",
+  "content": "fewfwe",
+  "visibility": "public",
+  "expiresInSeconds": 60
 }
 
-### list default
-GET {{base}}/api/pastes
+### не найдено → 404 PASTE_NOT_FOUND
+GET {{base}}/api/pastes/nope123
 
-### list page 2
-GET {{base}}/api/pastes?limit=5&offset=5
+### истекла → 410 PASTE_EXPIRED
+GET {{base}}/api/pastes/Dz-hjMOOl2
 
-### невалидно: limit > 100 → 400
-GET {{base}}/api/pastes?limit=1000
+### нет токена → 401 MISSING_DELETE_TOKEN
+DELETE {{base}}/api/pastes/SAcqrkhOqB
 
-### невалидно: лишний параметр → 400
-GET {{base}}/api/pastes?foo=1
+### неверный токен → 403 INVALID_DELETE_TOKEN
+DELETE {{base}}/api/pastes/SAcqrkhOqB
+X-Delete-Token: wrong
+
+### несуществующий маршрут → 404 NOT_FOUND
+GET {{base}}/api/nope
