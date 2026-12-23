@@ -1,4 +1,18 @@
 services:
+  app:
+    build: .
+    container_name: paste-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://paste:paste@db:5432/paste?schema=public
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:17-alpine
     container_name: paste-db

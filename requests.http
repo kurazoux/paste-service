@@ -1,4 +1,4 @@
-@base = http://localhost:8080
+@base = http://localhost:3000
 
 POST {{base}}/api/pastes
 Content-Type: application/json
@@ -11,7 +11,7 @@ Content-Type: application/json
 }
 
 ### не найдено → 404 PASTE_NOT_FOUND
-GET {{base}}/api/pastes/nope123
+GET {{base}}/api/pastes/GlvLfqUjQ1
 
 ### истекла → 410 PASTE_EXPIRED
 GET {{base}}/api/pastes/Dz-hjMOOl2
