@@ -52,21 +52,7 @@ export class PasteService {
   }
 
   async findOne(id: string): Promise<Paste> {
-    const paste = await this.prisma.paste.findUnique({ where: { id } });
-
-    if (!paste) {
-      throw new NotFoundException({
-        code: 'PASTE_NOT_FOUND',
-        message: 'Paste not found',
-      });
-    }
-    if (paste.expiresAt && paste.expiresAt.getTime() <= Date.now()) {
-      throw new GoneException({
-        code: 'PASTE_EXPIRED',
-        message: 'Paste has expired',
-      });
-    }
-    return paste;
+    return this.findActive(id);
   }
 
   async remove(id: string, deleteToken: string): Promise<void> {
@@ -133,6 +119,33 @@ export class PasteService {
       limit: query.limit,
       offset: query.offset,
     };
+  }
+
+  async view(id: string): Promise<Paste> {
+    await this.findActive(id);
+
+    return this.prisma.paste.update({
+      where: { id },
+      data: { views: { increment: 1 } },
+    });
+  }
+
+  private async findActive(id: string): Promise<Paste> {
+    const paste = await this.prisma.paste.findUnique({ where: { id } });
+
+    if (!paste) {
+      throw new NotFoundException({
+        code: 'PASTE_NOT_FOUND',
+        message: 'Paste not found',
+      });
+    }
+    if (paste.expiresAt && paste.expiresAt.getTime() <= Date.now()) {
+      throw new GoneException({
+        code: 'PASTE_EXPIRED',
+        message: 'Paste has expired',
+      });
+    }
+    return paste;
   }
 }
 

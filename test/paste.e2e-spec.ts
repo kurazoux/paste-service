@@ -132,6 +132,41 @@ describe('API (e2e)', () => {
 
       expect(res.body.error.code).toBe('PASTE_EXPIRED');
     });
+
+    it('increments views on detail GET, but not on raw', async () => {
+      const created = await createPaste();
+
+      const first = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(200);
+      expect(first.body.views).toBe(1);
+
+      await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}/raw`)
+        .expect(200);
+
+      const second = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(200);
+      expect(second.body.views).toBe(2);
+    });
+
+    it('increments atomically under concurrent requests', async () => {
+      const created = await createPaste();
+
+      await Promise.all(
+        Array.from({ length: 3 }, () =>
+          request(app.getHttpServer())
+            .get(`/api/pastes/${created.id}`)
+            .expect(200),
+        ),
+      );
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(200);
+      expect(res.body.views).toBe(4);
+    });
   });
 
   describe('GET /api/pastes/:id/raw', () => {
