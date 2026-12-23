@@ -33,7 +33,7 @@
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 
 # 2. Postgres
-docker compose up -d
+docker compose up -d db
 
 # 3. зависимости и клиент Prisma
 npm install
@@ -44,4 +44,10 @@ npx prisma migrate deploy
 
 # 5. запуск (build + e2e + старт)
 npm run dev
+```
+
+### Запуск всего стека в Docker
+
+```bash
+docker compose up -d --build
 ```
