@@ -1,5 +1,5 @@
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
@@ -16,7 +16,7 @@ interface CreatedPaste {
 }
 
 describe('API (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
 
   beforeAll(async () => {
@@ -24,7 +24,9 @@ describe('API (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication<NestExpressApplication>({
+      bodyParser: false,
+    });
     configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
@@ -88,6 +90,23 @@ describe('API (e2e)', () => {
         .expect(400);
 
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('accepts multibyte content up to 100k chars (1mb body limit)', async () => {
+      const content = 'я'.repeat(100_000);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .send({ content })
+        .expect(201);
+
+      expect(typeof res.body.id).toBe('string');
+
+      const detail = await request(app.getHttpServer())
+        .get(`/api/pastes/${res.body.id}`)
+        .expect(200);
+
+      expect(detail.body.content.length).toBe(100_000);
     });
   });
 
