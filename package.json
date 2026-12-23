@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build && prettier --write \"src/**/*.ts\" \"test/**/*.ts\" && oxlint --type-aware src/ test/",
-    "dev": "npm run build && nest start",
+    "dev": "npm run test:e2e && nest start",
     "test": "npm run build && vitest run && vitest run --config vitest.config.e2e.ts",
     "test:unit": "npm run build && vitest run",
     "test:e2e": "npm run build && vitest run --config vitest.config.e2e.ts"

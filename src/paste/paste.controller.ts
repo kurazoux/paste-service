@@ -37,7 +37,7 @@ export class PasteController {
 
   @Get(':id')
   async findOne(@Param('id') id: string): Promise<PasteDetailResponse> {
-    const paste = await this.pasteService.findOne(id);
+    const paste = await this.pasteService.view(id);
     return {
       id: paste.id,
       title: paste.title,
