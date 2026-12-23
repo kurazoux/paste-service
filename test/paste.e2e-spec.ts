@@ -1,10 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { App } from 'supertest/types.js';
 import { INestApplication } from '@nestjs/common';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
-import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+
+interface CreatedPaste {
+  id: string;
+  deleteToken: string;
+  title: string | null;
+  visibility: 'public' | 'unlisted';
+  createdAt: string;
+  expiresAt: string | null;
+}
 
 describe('API (e2e)', () => {
   let app: INestApplication<App>;
@@ -29,30 +38,225 @@ describe('API (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health -> 200', async () => {
-    const res = await request(app.getHttpServer()).get('/health').expect(200);
-    expect(res.body.status).toBe('ok');
-  });
-
-  it('POST /api/pastes -> 201 + { deleteToken }', async () => {
+  async function createPaste(
+    overrides: Record<string, unknown> = {},
+  ): Promise<CreatedPaste> {
     const res = await request(app.getHttpServer())
       .post('/api/pastes')
-      .send({ content: 'hello', title: 'first', expiresInSeconds: 3600 })
+      .send({ content: 'hello', title: 'first', ...overrides })
       .expect(201);
 
-    expect(res.body).toMatchObject({ title: 'first', visibility: 'public' });
-    expect(typeof res.body.id).toBe('string');
-    expect(typeof res.body.deleteToken).toBe('string');
-    expect(res.body.deleteTokenHash).toBeUndefined();
+    return res.body as CreatedPaste;
+  }
+
+  describe('GET /health', () => {
+    it('returns ok', async () => {
+      const res = await request(app.getHttpServer()).get('/health').expect(200);
+
+      expect(res.body).toMatchObject({ status: 'ok' });
+    });
   });
 
-  it('POST /api/pastes - { content } -> 400 VALIDATION_ERROR', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/api/pastes')
-      .send({ title: 'no content' })
-      .expect(400);
+  describe('POST /api/pastes', () => {
+    it('creates a paste (201) and does not expose the hash', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .send({ content: 'hello', title: 'first', expiresInSeconds: 3600 })
+        .expect(201);
 
-    expect(res.body.error.code).toBe('VALIDATION_ERROR');
-    expect(Array.isArray(res.body.error.details)).toBe(true);
+      expect(res.body).toMatchObject({ title: 'first', visibility: 'public' });
+      expect(typeof res.body.id).toBe('string');
+      expect(typeof res.body.deleteToken).toBe('string');
+      expect(res.body.deleteTokenHash).toBeUndefined();
+      expect(typeof res.body.expiresAt).toBe('string');
+    });
+
+    it('rejects invalid body (400 VALIDATION_ERROR)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .send({ title: 'no content' })
+        .expect(400);
+
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(Array.isArray(res.body.error.details)).toBe(true);
+    });
+
+    it('rejects unknown properties', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .send({ content: 'hello', foo: 'bar' })
+        .expect(400);
+
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
+  describe('GET /api/pastes/:id', () => {
+    it('returns paste detail (200)', async () => {
+      const created = await createPaste({
+        content: 'detail me',
+        language: 'ts',
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        id: created.id,
+        content: 'detail me',
+        title: 'first',
+        language: 'ts',
+        visibility: 'public',
+      });
+    });
+
+    it('returns 404 PASTE_NOT_FOUND for unknown id', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/pastes/unknown-id')
+        .expect(404);
+
+      expect(res.body.error.code).toBe('PASTE_NOT_FOUND');
+    });
+
+    it('returns 410 PASTE_EXPIRED for expired paste', async () => {
+      const created = await createPaste();
+      await prisma.paste.update({
+        where: { id: created.id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(410);
+
+      expect(res.body.error.code).toBe('PASTE_EXPIRED');
+    });
+  });
+
+  describe('GET /api/pastes/:id/raw', () => {
+    it('returns raw content as text/plain', async () => {
+      const created = await createPaste({ content: 'raw content' });
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}/raw`)
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('text/plain');
+      expect(res.text).toBe('raw content');
+    });
+  });
+
+  describe('GET /api/pastes', () => {
+    it('lists only public and non-expired pastes', async () => {
+      const active = await createPaste({ title: 'active' });
+      await createPaste({ title: 'secret', visibility: 'unlisted' });
+      const expired = await createPaste({ title: 'expired' });
+      await prisma.paste.update({
+        where: { id: expired.id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+
+      const res = await request(app.getHttpServer())
+        .get('/api/pastes')
+        .expect(200);
+
+      expect(res.body.total).toBe(1);
+      expect(res.body.items).toHaveLength(1);
+      expect(res.body.items[0].id).toBe(active.id);
+    });
+
+    it('paginates with limit/offset deterministically', async () => {
+      const p1 = await createPaste({ title: 'p1' });
+      const p2 = await createPaste({ title: 'p2' });
+      const p3 = await createPaste({ title: 'p3' });
+
+      await prisma.paste.update({
+        where: { id: p1.id },
+        data: { createdAt: new Date('2026-01-01T00:00:00Z') },
+      });
+      await prisma.paste.update({
+        where: { id: p2.id },
+        data: { createdAt: new Date('2026-01-02T00:00:00Z') },
+      });
+      await prisma.paste.update({
+        where: { id: p3.id },
+        data: { createdAt: new Date('2026-01-03T00:00:00Z') },
+      });
+
+      const first = await request(app.getHttpServer())
+        .get('/api/pastes?limit=2&offset=0')
+        .expect(200);
+
+      expect(first.body.total).toBe(3);
+      expect(first.body.items.map((i: { id: string }) => i.id)).toEqual([
+        p3.id,
+        p2.id,
+      ]);
+
+      const second = await request(app.getHttpServer())
+        .get('/api/pastes?limit=2&offset=2')
+        .expect(200);
+
+      expect(second.body.items.map((i: { id: string }) => i.id)).toEqual([
+        p1.id,
+      ]);
+    });
+
+    it('rejects invalid limit (400 VALIDATION_ERROR)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/pastes?limit=1000')
+        .expect(400);
+
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
+  describe('DELETE /api/pastes/:id', () => {
+    it('returns 401 MISSING_DELETE_TOKEN without token', async () => {
+      const created = await createPaste();
+
+      const res = await request(app.getHttpServer())
+        .delete(`/api/pastes/${created.id}`)
+        .expect(401);
+
+      expect(res.body.error.code).toBe('MISSING_DELETE_TOKEN');
+    });
+
+    it('returns 403 INVALID_DELETE_TOKEN for wrong token', async () => {
+      const created = await createPaste();
+
+      const res = await request(app.getHttpServer())
+        .delete(`/api/pastes/${created.id}`)
+        .set('X-Delete-Token', 'wrong-token')
+        .expect(403);
+
+      expect(res.body.error.code).toBe('INVALID_DELETE_TOKEN');
+    });
+
+    it('deletes with valid token (204), then 404', async () => {
+      const created = await createPaste();
+
+      await request(app.getHttpServer())
+        .delete(`/api/pastes/${created.id}`)
+        .set('X-Delete-Token', created.deleteToken)
+        .expect(204);
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/pastes/${created.id}`)
+        .expect(404);
+
+      expect(res.body.error.code).toBe('PASTE_NOT_FOUND');
+    });
+  });
+
+  describe('unknown routes', () => {
+    it('returns 404 in unified format', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/nope')
+        .expect(404);
+
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    });
   });
 });
