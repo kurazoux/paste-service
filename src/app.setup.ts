@@ -3,12 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
+import { requestLogger } from './common/middleware/request-logger.middleware.js';
 
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get(ConfigService);
   const isProduction = config.getOrThrow<string>('NODE_ENV') === 'production';
 
+  app.use(requestLogger);
   app.use(
     helmet(
       isProduction
@@ -45,5 +46,4 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new LoggingInterceptor());
 }

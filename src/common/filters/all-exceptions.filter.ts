@@ -37,6 +37,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof res === 'string') {
         message = res;
         code = defaultCodeForStatus(status);
+
+        if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
+          message = 'Request body is too large';
+        } else if (
+          status === HttpStatus.BAD_REQUEST &&
+          isJsonParseError(exception)
+        ) {
+          message = 'Invalid JSON body';
+        }
       } else if (typeof res === 'object' && res !== null) {
         const body = res as Record<string, unknown>;
         code =
@@ -46,6 +55,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
         if (typeof body.message === 'string') {
           message = body.message;
+
+          if (
+            status === HttpStatus.BAD_REQUEST &&
+            isJsonParseError(exception)
+          ) {
+            message = 'Invalid JSON body';
+          }
         } else if (Array.isArray(body.message)) {
           code = 'VALIDATION_ERROR';
           message = 'Validation failed';
@@ -73,6 +89,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       },
     };
 
+    response.setHeader('Content-Type', 'application/json; charset=utf-8');
     response.status(status).json(body);
   }
 }
@@ -95,7 +112,19 @@ function defaultCodeForStatus(status: number): string {
       return 'UNPROCESSABLE_ENTITY';
     case HttpStatus.TOO_MANY_REQUESTS:
       return 'TOO_MANY_REQUESTS';
+    case HttpStatus.PAYLOAD_TOO_LARGE:
+      return 'PAYLOAD_TOO_LARGE';
     default:
       return status >= 500 ? 'INTERNAL_SERVER_ERROR' : 'ERROR';
   }
+}
+
+function isJsonParseError(exception: HttpException): boolean {
+  const cause = exception.cause;
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    'type' in cause &&
+    cause.type === 'entity.parse.failed'
+  );
 }

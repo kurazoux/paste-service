@@ -46,6 +46,8 @@ npx prisma migrate deploy
 
 # 5. запуск (build + e2e + старт)
 npm run dev
+npm run check
+npm test
 ```
 
 ### Запуск всего стека в Docker

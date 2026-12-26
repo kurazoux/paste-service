@@ -107,6 +107,35 @@ describe('API (e2e)', () => {
 
       expect(detail.body.content.length).toBe(100_000);
     });
+
+    it('returns unified 400 for malformed JSON', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .set('Content-Type', 'application/json')
+        .send('{"content":')
+        .expect(400);
+
+      expect(res.body).toEqual({
+        error: {
+          code: 'BAD_REQUEST',
+          message: 'Invalid JSON body',
+        },
+      });
+    });
+
+    it('returns unified 413 when body exceeds 1mb', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/pastes')
+        .send({ content: 'a'.repeat(1_100_000) })
+        .expect(413);
+
+      expect(res.body).toEqual({
+        error: {
+          code: 'PAYLOAD_TOO_LARGE',
+          message: 'Request body is too large',
+        },
+      });
+    });
   });
 
   describe('GET /api/pastes/:id', () => {
@@ -197,6 +226,15 @@ describe('API (e2e)', () => {
 
       expect(res.headers['content-type']).toContain('text/plain');
       expect(res.text).toBe('raw content');
+    });
+
+    it('returns JSON errors with application/json content type', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/pastes/doesnotexist/raw')
+        .expect(404);
+
+      expect(res.headers['content-type']).toContain('application/json');
+      expect(res.body.error.code).toBe('PASTE_NOT_FOUND');
     });
   });
 
