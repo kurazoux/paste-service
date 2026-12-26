@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
 
 export function configureApp(app: NestExpressApplication): void {
   app.useBodyParser('json', { limit: '1mb' });
@@ -14,4 +15,5 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalInterceptors(new LoggingInterceptor());
 }
