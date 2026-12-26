@@ -27,6 +27,10 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsNotEmpty()
+  CORS_ORIGIN: string = '*';
+
+  @IsString()
+  @IsNotEmpty()
   DATABASE_URL: string;
 }
 

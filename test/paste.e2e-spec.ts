@@ -312,4 +312,42 @@ describe('API (e2e)', () => {
       expect(res.body.error.code).toBe('NOT_FOUND');
     });
   });
+
+  describe('security and CORS', () => {
+    it('sets helmet security headers', async () => {
+      const res = await request(app.getHttpServer()).get('/health').expect(200);
+
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+      expect(res.headers['referrer-policy']).toBe('no-referrer');
+      expect(res.headers['content-security-policy']).toContain(
+        "default-src 'self'",
+      );
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+
+    it('allows CORS from any origin by default', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/health')
+        .set('Origin', 'http://example.com')
+        .expect(200);
+
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+    });
+
+    it('answers preflight for DELETE with X-Delete-Token', async () => {
+      const res = await request(app.getHttpServer())
+        .options('/api/pastes/some-id')
+        .set('Origin', 'http://example.com')
+        .set('Access-Control-Request-Method', 'DELETE')
+        .set('Access-Control-Request-Headers', 'x-delete-token')
+        .expect(204);
+
+      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.headers['access-control-allow-methods']).toContain('DELETE');
+      expect(res.headers['access-control-allow-headers']).toContain(
+        'X-Delete-Token',
+      );
+    });
+  });
 });
