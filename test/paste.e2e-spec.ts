@@ -350,4 +350,27 @@ describe('API (e2e)', () => {
       );
     });
   });
+
+  describe('rate limiting', () => {
+    it('returns 429 in unified format after the limit is exceeded', async () => {
+      for (let i = 0; i < 200; i += 1) {
+        const res = await request(app.getHttpServer()).get('/health');
+
+        if (res.status === 429) {
+          expect(res.body).toEqual({
+            error: {
+              code: 'TOO_MANY_REQUESTS',
+              message: 'Too many requests',
+            },
+          });
+          expect(res.headers['retry-after']).toBeDefined();
+          return;
+        }
+
+        expect(res.status).toBe(200);
+      }
+
+      throw new Error('Expected 429 after exceeding the rate limit');
+    });
+  });
 });

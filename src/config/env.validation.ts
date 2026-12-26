@@ -29,6 +29,16 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   CORS_ORIGIN: string = '*';
 
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_TTL_MS: number = 60_000;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_LIMIT: number = 100;
+
   @IsString()
   @IsNotEmpty()
   DATABASE_URL: string;

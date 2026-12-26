@@ -24,6 +24,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CreatePasteDto } from './dto/create-paste.dto.js';
@@ -39,6 +40,9 @@ export class PasteController {
   constructor(private readonly pasteService: PasteService) {}
 
   @Post()
+  @ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded (TOO_MANY_REQUESTS)',
+  })
   @ApiOperation({ summary: 'Create a paste' })
   @ApiCreatedResponse({
     type: CreatePasteResponse,
@@ -53,6 +57,9 @@ export class PasteController {
 
   @Get(':id/raw')
   @Header('Content-Type', 'text/plain; charset=utf-8')
+  @ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded (TOO_MANY_REQUESTS)',
+  })
   @ApiOperation({ summary: 'Get paste content as plain text' })
   @ApiParam({ name: 'id', description: 'Paste id', example: 'aBcDeFgHiJ' })
   @ApiOkResponse({
@@ -67,6 +74,9 @@ export class PasteController {
   }
 
   @Get(':id')
+  @ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded (TOO_MANY_REQUESTS)',
+  })
   @ApiOperation({ summary: 'Get paste detail (increments views)' })
   @ApiParam({ name: 'id', description: 'Paste id', example: 'aBcDeFgHiJ' })
   @ApiOkResponse({ type: PasteDetailResponse })
@@ -88,6 +98,9 @@ export class PasteController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded (TOO_MANY_REQUESTS)',
+  })
   @ApiOperation({ summary: 'Delete a paste' })
   @ApiParam({ name: 'id', description: 'Paste id', example: 'aBcDeFgHiJ' })
   @ApiHeader({
@@ -117,6 +130,9 @@ export class PasteController {
   }
 
   @Get()
+  @ApiTooManyRequestsResponse({
+    description: 'Rate limit exceeded (TOO_MANY_REQUESTS)',
+  })
   @ApiOperation({ summary: 'List public, non-expired pastes' })
   @ApiOkResponse({ type: PasteListResponse })
   @ApiBadRequestResponse({
