@@ -1,5 +1,7 @@
 # Paste Service
 
+[![CI](https://github.com/kurazoux/paste-service/actions/workflows/ci.yml/badge.svg)](https://github.com/kurazoux/paste-service/actions/workflows/ci.yml)
+
 Анонимный сервис текстовых паст (клон Pastebin): создание без регистрации, получение по ссылке (JSON и raw), список публичных паст, удаление по секретному токену.
 
 ## Стек
